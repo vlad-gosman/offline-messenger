@@ -17,7 +17,7 @@ int main(int argc, char *argv[])
 	struct sockaddr_in server;
 	char msg[1000];
 
-	port = 2723;
+	port = 2721;
 
 	if ((sd = socket(AF_INET, SOCK_STREAM, 0)) == -1)
 	{

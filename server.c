@@ -8,7 +8,7 @@
 #include <arpa/inet.h>
 #include <string.h>
 
-#define PORT 2723
+#define PORT 2721
 
 extern int errno;
 
@@ -628,6 +628,7 @@ int Commands(int fd)
           line++;
           username[strlen(username) - 1] = '\0';
           removeID(username);
+          removePassword(username);
           if (line == i)
           {
             strcat(msgrasp, username);
