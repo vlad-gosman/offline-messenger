@@ -363,6 +363,59 @@ void MakeMail(char *name)
     fclose(m);
 }
 
+void addOnlineUser(char* name) 
+{
+  char mailFile[100];
+  char auxName[100];
+  strcpy(auxName, name);
+  removePassword(auxName);
+  mailFile[0] = '\0';
+  strcat(mailFile, "Onlines/");
+  strcat(mailFile, auxName);
+  strcat(mailFile, ".txt");
+  FILE *m = fopen(mailFile, "w");
+  if (m != NULL)
+    fclose(m);
+}
+
+void removeOnlineUser(char* name) 
+{
+  char auxFile[50];
+  auxFile[0] = '\0';
+  strcpy(auxFile, name);
+  strcat(auxFile, ".txt");
+  
+  char finalPath[100];
+  finalPath[0] = '\0';
+  strcat(finalPath, "Onlines/");
+  strcat(finalPath, auxFile);
+  printf("Online user path: %s\n", finalPath);
+  remove(finalPath);
+}
+
+int isOnline(char* name) 
+{
+  removeID(name);
+  removePassword(name);
+  printf("We check if '%s' is online\n", name);
+
+  char path[100];
+  path[0] = '\0';
+
+  strcat(path, "Onlines/");
+  strcat(path, name);
+  strcat(path, ".txt");
+
+  printf("Path: %s\n", path);
+
+  if(fopen(path, "r")) {
+    printf("User online gasit %s\n", name);
+    return 1;
+  }
+  else {
+    return 0;
+  }
+}
 int Commands(int fd)
 {
   char buffer[255];
@@ -397,6 +450,8 @@ int Commands(int fd)
       strcat(msgrasp, "Felicitari, ");
       strcat(msgrasp, user);
       strcat(msgrasp, " te-ai autentificat cu succes!\n\n");
+
+      addOnlineUser(user);
       if (checkMails(user))
       {
         sprintf(nrOfMessages, "%d", checkMails(user));
@@ -609,34 +664,23 @@ int Commands(int fd)
       return 0;
     }
   }
-  if (strstr(command, "who"))
+  if(strstr(command, "who")) 
   {
-    for (int i = 1; i < nrOfLines(); i++)
+    FILE *f = fopen("users.txt", "r");
+    if(f == NULL) 
     {
-      if (isOn[i] == 1)
+      printf("Error file");
+      return 2;
+    }
+
+    char username[100];
+    while (fgets(username, sizeof(username), f) != NULL)
+    {
+      username[strlen(username) - 1] = '\0';
+      if(isOnline(username) == 1) 
       {
-        int line = 0;
-        FILE *f = fopen("users.txt", "r");
-        if (f == NULL)
-        {
-          printf("Error file");
-          return 2;
-        }
-        char username[100];
-        while (fgets(username, sizeof(username), f) != NULL)
-        {
-          line++;
-          username[strlen(username) - 1] = '\0';
-          removeID(username);
-          removePassword(username);
-          if (line == i)
-          {
-            strcat(msgrasp, username);
-            strcat(msgrasp, "\n");
-            break;
-          }
-        }
-        fclose(f);
+        strcat(msgrasp, username);
+        strcat(msgrasp, "\n");
       }
     }
     if (bytes && write(fd, msgrasp, bytes) < 0)
@@ -645,33 +689,22 @@ int Commands(int fd)
       return 0;
     }
   }
-  if (strstr(command, "offlines"))
-  {
-    for (int i = 1; i < nrOfLines(); i++)
+  if(strstr(command, "offlines")) {
+    FILE *f = fopen("users.txt", "r");
+    if(f == NULL) 
     {
-      if (isOn[i] == 0)
+      printf("Error file");
+      return 2;
+    }
+
+    char username[100];
+    while (fgets(username, sizeof(username), f) != NULL)
+    {
+      username[strlen(username) - 1] = '\0';
+      if(isOnline(username) == 0) 
       {
-        int line = 0;
-        FILE *f = fopen("users.txt", "r");
-        if (f == NULL)
-        {
-          printf("Error file");
-          return 2;
-        }
-        char username[100];
-        while (fgets(username, sizeof(username), f) != NULL)
-        {
-          line++;
-          username[strlen(username) - 1] = '\0';
-          removeID(username);
-          if (line == i)
-          {
-            strcat(msgrasp, username);
-            strcat(msgrasp, "\n");
-            break;
-          }
-        }
-        fclose(f);
+        strcat(msgrasp, username);
+        strcat(msgrasp, "\n");
       }
     }
     if (bytes && write(fd, msgrasp, bytes) < 0)
@@ -871,6 +904,18 @@ int Commands(int fd)
         }
       }
     }
+    if (bytes && write(fd, msgrasp, bytes) < 0)
+    {
+      perror("[Server O-M]  Eroare la write() catre client.\n");
+      return 0;
+    }
+  }
+  
+  if(strstr(command, "deconectare")) {
+    printf("QUIT");
+    removeOnlineUser(globalUsername);
+    strcat(msgrasp, "quit");
+
     if (bytes && write(fd, msgrasp, bytes) < 0)
     {
       perror("[Server O-M]  Eroare la write() catre client.\n");

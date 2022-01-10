@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <netdb.h>
 #include <string.h>
+#include <signal.h>
 
 extern int errno;
 int port;
@@ -53,11 +54,11 @@ int main(int argc, char *argv[])
 			fflush(stdout);
 			read(0, msg, 1000);
 
-			if (strstr(msg, "quit") != NULL)
-			{
-				close(sd);
-				exit(1);
-			}
+			// if (strstr(msg, "quit") != NULL)
+			// {
+			// 	close(sd);
+			// 	exit(1);
+			// }
 			if (strstr(msg, "help") != NULL)
 			{
 				printf("\n\n ----------------------- COMENZI UTILE ----------------------- \n");
@@ -95,6 +96,13 @@ int main(int argc, char *argv[])
 				return errno;
 			}
 			printf("\n%s\n", msg);
+
+			if(strstr(msg, "quit")) {
+				close(sd);
+				printf("Te-ai deconectat!");
+				exit(0);
+			}
+
 			if (write(pip[1], msg, strlen(msg)) < 0)
 				perror("Eroare la write\n");
 		}
